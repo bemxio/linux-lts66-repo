@@ -8,10 +8,6 @@ on:
 concurrency:
   group: ${{ github.workflow }}
 
-env:
-  PACKAGE: linux-lts66
-  PACKAGER: 'bemxio <bemxiov@protonmail.com>'
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,6 +20,14 @@ jobs:
       contents: write
       id-token: write
       pages: write
+
+    env:
+      PACKAGE: linux-lts66
+      PACKAGER: 'bemxio <bemxiov@protonmail.com>'
+
+    outputs:
+      LAST_BUILT_VERSION: ${{ steps.set-vars.outputs.LAST_BUILT_VERSION }}
+      CURRENT_VERSION: ${{ steps.set-vars.outputs.CURRENT_VERSION }}
 
     steps:
       - name: Install dependencies and clone Git repository
@@ -44,6 +48,9 @@ jobs:
 
           echo "LAST_BUILT_VERSION=$LAST_BUILT_VERSION" >> $GITHUB_ENV
           echo "CURRENT_VERSION=$CURRENT_VERSION" >> $GITHUB_ENV
+
+          echo "LAST_BUILT_VERSION=$LAST_BUILT_VERSION" >> $GITHUB_OUTPUT
+          echo "CURRENT_VERSION=$CURRENT_VERSION" >> $GITHUB_OUTPUT
 
       - name: Free up disk space
         if: ${{ env.CURRENT_VERSION != env.LAST_BUILT_VERSION || github.event_name == 'workflow_dispatch' }}
@@ -123,7 +130,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
+    env:
+      LAST_BUILT_VERSION: ${{ needs.build.outputs.LAST_BUILT_VERSION }}
+      CURRENT_VERSION: ${{ needs.build.outputs.CURRENT_VERSION }}
+
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
+        if: ${{ env.CURRENT_VERSION != env.LAST_BUILT_VERSION || github.event_name == 'workflow_dispatch' }}
         uses: actions/deploy-pages@v5
